@@ -1,27 +1,28 @@
 <main class="app-layout">
-  <!-- Header -->
+  <!-- Compact Top Bar -->
   <header class="app-header">
-    <div class="logo">
-      <svg class="rook-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <path d="M20 20 h10 v10 h10 v-10 h20 v10 h10 v-10 h10 v20 h-5 v50 h10 v10 h-70 v-10 h10 v-50 h-5 z"
-          fill="var(--accent)" stroke="#fff" stroke-width="2" />
-        <text x="50%" y="65%" text-anchor="middle" fill="#fff" font-size="32" font-weight="bold"
-          font-family="sans-serif">R</text>
-      </svg>
+    <div class="logo" (click)="setTab('play')">
+      <img class="brand-logo" src="logo.png" alt="Rob Chess" />
       <h1 class="app-title">{{ i18n.t('appName') }}</h1>
     </div>
 
-    <!-- Right Header Actions -->
+    <!-- Active Level Quick Pill -->
+    <button class="active-level-pill" (click)="setTab('levels')" [title]="i18n.t('explore')">
+      <span>{{ getLevelEmoji(currentLevel()) }}</span>
+      <span class="active-level-text">{{ i18n.t(currentLevel()) }}</span>
+      @if (currentThemeFilter()) {
+        <span class="active-theme-dot"></span>
+      }
+      <span class="chevron">▾</span>
+    </button>
+
+    <!-- Right Header Stats -->
     <div class="header-actions">
-      <button class="header-btn" [class.active]="isSettingsOpen()" (click)="toggleSettings()"
-        [title]="i18n.t('settings')">
-        ⚙️
-      </button>
+      <app-crown-tracker></app-crown-tracker>
+      <app-coin-display></app-coin-display>
       <button class="header-btn" (click)="toggleHelp(helpModal)" [title]="i18n.t('help')">
         ❓
       </button>
-      <app-crown-tracker></app-crown-tracker>
-      <app-coin-display></app-coin-display>
     </div>
   </header>
 
@@ -33,116 +34,184 @@
   </div>
   }
 
-  <!-- Main Interaction Area -->
-  <section class="main-content" [class.is-loading]="isLoading()">
-
-    <!-- Chess Board Area -->
-    <div class="board-section">
-      <section class="top-controls">
-        <app-level-selector [currentLevel]="currentLevel()" [currentTheme]="currentThemeFilter()"
-          (levelChange)="onLevelChange($event)" (themeChange)="onThemeChange($event)"></app-level-selector>
-
-        <app-controls (nextPuzzle)="onNextPuzzle()" (retryPuzzle)="onRetryPuzzle()" (sharePuzzle)="onShare()"></app-controls>
-
-        <!-- Settings Dropdown -->
-        @if (isSettingsOpen()) {
-        <div class="settings-dropdown">
-          <div class="setting-row">
-            <label>{{ i18n.t('boardTheme') }}</label>
-            <div class="chip-group">
-              @for (t of boardThemes; track t.id) {
-              <button class="chip" [class.active]="themeService.boardTheme().id === t.id"
-                (click)="themeService.setBoardTheme(t.id)">
-                <span class="color-swatch" [style.background]="t.dark"></span>
-                {{ t.name }}
-              </button>
-              }
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <label>{{ i18n.t('pieceSet') }}</label>
-            <div class="chip-group">
-              @for (p of pieceSets; track p.id) {
-              <button class="chip" [class.active]="themeService.pieceSet().id === p.id"
-                (click)="themeService.setPieceSet(p.id)">
-                {{ p.name }}
-              </button>
-              }
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <label>{{ i18n.t('language') }}</label>
-            <div class="chip-group">
-              <button class="chip" [class.active]="i18n.lang() === 'en'" (click)="i18n.setLanguage('en')">EN</button>
-              <button class="chip" [class.active]="i18n.lang() === 'es'" (click)="i18n.setLanguage('es')">ES</button>
-              <button class="chip" [class.active]="i18n.lang() === 'fr'" (click)="i18n.setLanguage('fr')">FR</button>
-              <button class="chip" [class.active]="i18n.lang() === 'ca'" (click)="i18n.setLanguage('ca')">CA</button>
-            </div>
-          </div>
-
-          <div class="setting-row horizontal">
-            <div class="toggle-item">
-              <label>{{ themeService.darkMode() ? i18n.t('darkMode') : i18n.t('lightMode') }}</label>
-              <button class="toggle-btn" (click)="themeService.toggleDarkMode()">
-                <div class="toggle-track" [class.on]="themeService.darkMode()">
-                  <div class="toggle-thumb"></div>
-                </div>
-              </button>
-            </div>
-
-            <div class="toggle-item">
-              <label>{{ storageService.soundEnabled() ? i18n.t('soundOn') : i18n.t('soundOff') }}</label>
-              <button class="toggle-btn" (click)="toggleSound()">
-                <div class="toggle-track" [class.on]="storageService.soundEnabled()">
-                  <div class="toggle-thumb"></div>
-                </div>
-              </button>
-            </div>
-
-            <div class="toggle-item">
-              <label>{{ i18n.t('randomNext') }}</label>
-              <button class="toggle-btn" (click)="toggleRandomNext()">
-                <div class="toggle-track" [class.on]="storageService.randomNext()">
-                  <div class="toggle-thumb"></div>
-                </div>
-              </button>
-            </div>
-
-            <div class="toggle-item">
-              <label>{{ gameService.showLegalMoves() ? i18n.t('legalMoves') : i18n.t('legalMoves') }} 🎯</label>
-              <button class="toggle-btn" (click)="gameService.toggleLegalMoves()">
-                <div class="toggle-track" [class.on]="gameService.showLegalMoves()">
-                  <div class="toggle-thumb"></div>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-        }
-      </section>
-
+  <!-- TAB 1: PLAY (Ultra-clean Board-First) -->
+  @if (activeTab() === 'play') {
+  <div class="main-grid" [class.is-loading]="isLoading()">
+    <section class="board-area">
       <app-board (nextPuzzle)="onNextPuzzle()" (retryPuzzle)="onRetryPuzzle()"></app-board>
-    </div>
+    </section>
 
-    <!-- Sidebar / Info Panel -->
-    <div class="info-section">
+    <section class="controls-area">
+      <app-controls (nextPuzzle)="onNextPuzzle()" (retryPuzzle)="onRetryPuzzle()" (sharePuzzle)="onShare()"></app-controls>
+    </section>
+
+    <section class="info-area">
       <app-puzzle-info [puzzle]="currentPuzzle()" [level]="currentLevel()" [batchIndex]="currentBatchIndex()"
         [puzzleIndexInBatch]="puzzleIndexInBatch()" [totalInBatch]="totalInBatch()"
         [isComplete]="gameService.puzzleComplete()" [previousPlay]="previousPlay()"
         (themeSelect)="onThemeChange($event)"></app-puzzle-info>
+    </section>
+  </div>
+  }
 
-      <div class="spacer"></div>
+  <!-- TAB 2: FULL MATCH (vs Stockfish 19 Offline & Online P2P) -->
+  @if (activeTab() === 'match') {
+  <div class="tab-page">
+    <app-match [joinRoomCode]="pendingRoomCode()"></app-match>
+  </div>
+  }
 
-      <div class="spacer"></div>
+  <!-- TAB 3: INTERACTIVE CHESS ACADEMY -->
+  @if (activeTab() === 'academy') {
+  <div class="tab-page">
+    <app-academy></app-academy>
+  </div>
+  }
+
+  <!-- TAB 4: LEVELS & PUZZLE EXPLORER -->
+  @if (activeTab() === 'levels') {
+  <div class="tab-page">
+    <app-puzzle-browser
+      [initialLevel]="currentLevel()"
+      [initialBatch]="currentBatchIndex()"
+      [initialTheme]="currentThemeFilter()"
+      [currentPuzzleId]="currentPuzzle()?.id ?? null"
+      (puzzleSelect)="onBrowserPuzzleSelect($event)"
+      (close)="setTab('play')"
+    ></app-puzzle-browser>
+  </div>
+  }
+
+  <!-- TAB 3: STYLES & SETTINGS PAGE -->
+  @if (activeTab() === 'styles') {
+  <div class="tab-page styles-page">
+    <div class="styles-card">
+      <div class="styles-card-header">
+        <h2>🎨 {{ i18n.t('tabStyles') }} & {{ i18n.t('settings') }}</h2>
+        <button class="back-play-btn" (click)="setTab('play')">♟️ {{ i18n.t('backToBoard') }}</button>
+      </div>
+
+      <div class="styles-columns">
+        <div class="setting-row">
+          <label>{{ i18n.t('pieceSet') }}</label>
+          <div class="piece-grid">
+            @for (p of pieceSets; track p.id) {
+            <button class="piece-card" [class.active]="themeService.pieceSet().id === p.id"
+              (click)="themeService.setPieceSet(p.id)">
+              <div class="piece-previews">
+                <img [src]="p.urlPattern('w', 'k')" [alt]="p.name + ' white king'" loading="lazy" />
+                <img [src]="p.urlPattern('b', 'n')" [alt]="p.name + ' black knight'" loading="lazy" />
+              </div>
+              <span class="piece-card-name">
+                @if (p.badge) { <span>{{ p.badge }}</span> }
+                {{ p.name }}
+              </span>
+            </button>
+            }
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <label>{{ i18n.t('boardTheme') }}</label>
+          <div class="board-picker-grid">
+            @for (t of boardThemes; track t.id) {
+            <button class="board-card" [class.active]="themeService.boardTheme().id === t.id"
+              (click)="themeService.setBoardTheme(t.id)">
+              <div class="mini-board-frame" [style.background]="t.frameBg" [style.border-color]="t.frameBorder">
+                <div class="mini-board-2x2">
+                  <span [style.background]="t.light"></span>
+                  <span [style.background]="t.dark"></span>
+                  <span [style.background]="t.dark"></span>
+                  <span [style.background]="t.light"></span>
+                </div>
+              </div>
+              <span class="board-card-name">
+                @if (t.badge) { <span>{{ t.badge }}</span> }
+                {{ t.name }}
+              </span>
+            </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="styles-divider"></div>
+
+      <div class="setting-row">
+        <label>{{ i18n.t('language') }}</label>
+        <div class="chip-group">
+          <button class="chip" [class.active]="i18n.lang() === 'en'" (click)="i18n.setLanguage('en')">EN</button>
+          <button class="chip" [class.active]="i18n.lang() === 'es'" (click)="i18n.setLanguage('es')">ES</button>
+          <button class="chip" [class.active]="i18n.lang() === 'fr'" (click)="i18n.setLanguage('fr')">FR</button>
+          <button class="chip" [class.active]="i18n.lang() === 'ca'" (click)="i18n.setLanguage('ca')">CA</button>
+        </div>
+      </div>
+
+      <div class="options-grid">
+        <button class="option-card" (click)="themeService.toggleDarkMode()">
+          <span class="option-label">{{ themeService.darkMode() ? i18n.t('darkMode') : i18n.t('lightMode') }}</span>
+          <div class="toggle-track" [class.on]="themeService.darkMode()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </button>
+
+        <button class="option-card" (click)="toggleSound()">
+          <span class="option-label">{{ storageService.soundEnabled() ? i18n.t('soundOn') : i18n.t('soundOff') }}</span>
+          <div class="toggle-track" [class.on]="storageService.soundEnabled()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </button>
+
+        <button class="option-card" (click)="toggleRandomNext()">
+          <span class="option-label">{{ i18n.t('randomNext') }}</span>
+          <div class="toggle-track" [class.on]="storageService.randomNext()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </button>
+
+        <button class="option-card" (click)="gameService.toggleLegalMoves()">
+          <span class="option-label">{{ i18n.t('legalMoves') }} 🎯</span>
+          <div class="toggle-track" [class.on]="gameService.showLegalMoves()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </button>
+      </div>
     </div>
+  </div>
+  }
 
-  </section>
+  <!-- Native App Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-tab" [class.active]="activeTab() === 'play'" (click)="setTab('play')">
+      <span class="nav-icon">🧩</span>
+      <span class="nav-label">{{ i18n.t('tabPlay') }}</span>
+    </button>
+    <button class="nav-tab" [class.active]="activeTab() === 'match'" (click)="setTab('match')">
+      <span class="nav-icon">⚔️</span>
+      <span class="nav-label">{{ i18n.t('tabMatch') }}</span>
+    </button>
+    <button class="nav-tab" [class.active]="activeTab() === 'academy'" (click)="setTab('academy')">
+      <span class="nav-icon">📚</span>
+      <span class="nav-label">{{ i18n.t('tabAcademy') }}</span>
+    </button>
+    <button class="nav-tab" [class.active]="activeTab() === 'levels'" (click)="setTab('levels')">
+      <span class="nav-icon">🗺️</span>
+      <span class="nav-label">{{ i18n.t('tabLevels') }}</span>
+    </button>
+    <button class="nav-tab" [class.active]="activeTab() === 'styles'" (click)="setTab('styles')">
+      <span class="nav-icon">🎨</span>
+      <span class="nav-label">{{ i18n.t('tabStyles') }}</span>
+    </button>
+  </nav>
 
   <!-- Help Modal -->
   <app-help #helpModal (tutorialRequest)="toggleTutorial(tutorialModal)"></app-help>
 
   <!-- Tutorial Modal -->
   <app-tutorial #tutorialModal></app-tutorial>
+
+  <!-- Toast notification -->
+  @if (toastMessage()) {
+  <div class="toast-banner" role="status">{{ toastMessage() }}</div>
+  }
 </main>

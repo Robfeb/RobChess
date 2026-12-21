@@ -28,8 +28,8 @@ export type HintMove = { from: string; to: string } | null;
 export class GameService {
   private sound = inject(SoundService);
   private chess = new Chess();
-  private puzzle: Puzzle | null = null;
-  private solutionIndex = 0;
+  private _puzzle = signal<Puzzle | null>(null);
+  private _solutionIndex = signal(0);
   private selectedSquare: string | null = null;
   private lastMoveFrom: string | null = null;
   private lastMoveTo: string | null = null;
@@ -37,7 +37,10 @@ export class GameService {
   private _showLegalMoves = signal(true);
   private _showHint = signal(false);
   private _puzzleComplete = signal(false);
+  private _isOpponentMoving = signal(false);
   private _errorSquare = signal<string | null>(null);
+  private opponentTimer: ReturnType<typeof setTimeout> | null = null;
+  private errorTimer: ReturnType<typeof setTimeout> | null = null;
   
   private _errorCount = signal(0);
   private _streakCounter = signal(0);
@@ -63,15 +66,40 @@ export class GameService {
   readonly errorCount = this._errorCount.asReadonly();
   readonly streakCounter = this._streakCounter.asReadonly();
 
+  readonly hintMove = computed<HintMove>(() => {
+    const solution = this._puzzle()?.solution;
+    const idx = this._solutionIndex();
+    if (!solution || idx >= solution.length) return null;
+    const uci = solution[idx];
+    return {
+      from: uci.substring(0, 2),
+      to: uci.substring(2, 4),
+    };
+  });
+
+  private clearTimers(): void {
+    if (this.opponentTimer !== null) {
+      clearTimeout(this.opponentTimer);
+      this.opponentTimer = null;
+    }
+    if (this.errorTimer !== null) {
+      clearTimeout(this.errorTimer);
+      this.errorTimer = null;
+    }
+  }
+
   loadPuzzle(puzzle: Puzzle): void {
-    this.puzzle = puzzle;
-    this.solutionIndex = 0;
+    this.clearTimers();
+    this._puzzle.set(puzzle);
+    this._solutionIndex.set(0);
     this.selectedSquare = null;
     this.lastMoveFrom = null;
     this.lastMoveTo = null;
     this._puzzleComplete.set(false);
+    this._isOpponentMoving.set(false);
     this._showHint.set(false);
     this._errorSquare.set(null);
+    this._errorCount.set(0);
 
     this.chess.load(puzzle.fen);
     this.executeSetupMove(puzzle.setup);
@@ -97,7 +125,7 @@ export class GameService {
   }
 
   selectSquare(algebraic: string): void {
-    if (this._puzzleComplete()) return;
+    if (this._puzzleComplete() || this._isOpponentMoving()) return;
 
     const currentlySelected = this.selectedSquare;
 
@@ -138,15 +166,15 @@ export class GameService {
   }
 
   private attemptMove(from: string, to: string): void {
-    const solution = this.puzzle?.solution;
-    if (!solution) return;
+    const solution = this._puzzle()?.solution;
+    const idx = this._solutionIndex();
+    if (!solution || idx >= solution.length) return;
 
-    const expectedUci = solution[this.solutionIndex];
+    const expectedUci = solution[idx];
     const expectedFrom = expectedUci.substring(0, 2);
     const expectedTo = expectedUci.substring(2, 4);
     const expectedPromotion = expectedUci.length === 5 ? expectedUci[4] : undefined;
 
-    const moveUci = `${from}${to}`;
     const isCorrect = from === expectedFrom && to === expectedTo;
 
     if (isCorrect) {
@@ -156,9 +184,10 @@ export class GameService {
       this.lastMoveFrom = from;
       this.lastMoveTo = to;
       this.selectedSquare = null;
-      this.solutionIndex++;
+      const nextIndex = idx + 1;
+      this._solutionIndex.set(nextIndex);
 
-      if (this.solutionIndex >= solution.length) {
+      if (nextIndex >= solution.length) {
         // Puzzle complete!
         this._puzzleComplete.set(true);
         this.emitBoardState();
@@ -166,12 +195,14 @@ export class GameService {
         this.moveResult$.next('puzzle-complete');
         this.puzzleComplete$.next();
       } else {
-        // Execute opponent's response
-        // Increment streak only for correct intermediate moves, not on the final puzzle complete to prevent over-counting if you want per-move tracking. 
-        // We'll increment on every correct move.
+        this._isOpponentMoving.set(true);
         this.emitBoardState();
         this.moveResult$.next('correct');
-        setTimeout(() => this.executeOpponentMove(), 600);
+        this.opponentTimer = setTimeout(() => {
+          this.opponentTimer = null;
+          this.executeOpponentMove();
+          this._isOpponentMoving.set(false);
+        }, 500);
       }
       this._streakCounter.update(v => v + 1);
     } else {
@@ -183,7 +214,11 @@ export class GameService {
       this.sound.playFail();
       this.moveResult$.next('wrong');
 
-      setTimeout(() => {
+      if (this.errorTimer !== null) {
+        clearTimeout(this.errorTimer);
+      }
+      this.errorTimer = setTimeout(() => {
+        this.errorTimer = null;
         this._errorSquare.set(null);
         this.emitBoardState();
       }, 600);
@@ -201,10 +236,11 @@ export class GameService {
   }
 
   private executeOpponentMove(): void {
-    const solution = this.puzzle?.solution;
-    if (!solution || this.solutionIndex >= solution.length) return;
+    const solution = this._puzzle()?.solution;
+    const idx = this._solutionIndex();
+    if (!solution || idx >= solution.length) return;
 
-    const uci = solution[this.solutionIndex];
+    const uci = solution[idx];
     const from = uci.substring(0, 2);
     const to = uci.substring(2, 4);
     const promotion = uci.length === 5 ? uci[4] : undefined;
@@ -213,7 +249,7 @@ export class GameService {
       this.chess.move({ from, to, promotion });
       this.lastMoveFrom = from;
       this.lastMoveTo = to;
-      this.solutionIndex++;
+      this._solutionIndex.set(idx + 1);
     } catch {
       // bad move data — skip
     }
@@ -222,14 +258,7 @@ export class GameService {
   }
 
   getHintMove(): HintMove {
-    const solution = this.puzzle?.solution;
-    if (!solution || this.solutionIndex >= solution.length) return null;
-
-    const uci = solution[this.solutionIndex];
-    return {
-      from: uci.substring(0, 2),
-      to: uci.substring(2, 4),
-    };
+    return this.hintMove();
   }
 
   toggleLegalMoves(): void {
@@ -283,8 +312,9 @@ export class GameService {
   }
 
   reset(): void {
-    if (this.puzzle) {
-      this.loadPuzzle(this.puzzle);
+    const current = this._puzzle();
+    if (current) {
+      this.loadPuzzle(current);
     }
   }
 }

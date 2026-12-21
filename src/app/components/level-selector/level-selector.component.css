@@ -15,41 +15,41 @@
 .desktop-only { display: flex; }
 .mobile-only  { display: none; }
 
-@media (max-width: 600px) {
+@media (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
   .desktop-only { display: none; }
   .mobile-only  { display: flex; }
 }
 
-/* ──────────────────────── Level Tabs (desktop) ── */
-.level-tabs {
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  gap: 6px;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-  justify-content: space-between;
+@media (orientation: landscape) and (max-height: 540px) {
+  .level-select {
+    font-size: 13px;
+    padding: 6px 24px 6px 2px;
+  }
 }
 
-.level-tabs::-webkit-scrollbar { display: none; }
+/* ──────────────────────── Level Tabs (desktop) ── */
+.level-tabs {
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
+}
 
 .level-tab {
-  flex: 1;
+  flex: 0 0 auto;
   background: var(--surface);
   color: var(--text-muted);
   border: 1px solid var(--border);
-  padding: 7px 10px;
-  border-radius: 20px;
+  padding: 6px 11px;
+  border-radius: 12px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 0;
   position: relative;
   white-space: nowrap;
 }

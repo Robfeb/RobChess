@@ -1,4 +1,4 @@
-import { Component, inject, Input, Output, EventEmitter, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, inject, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { I18nService } from '../../core/services/i18n.service';
 import { PuzzleService, Level, LEVELS } from '../../core/services/puzzle.service';
@@ -76,7 +76,7 @@ import { PuzzleService, Level, LEVELS } from '../../core/services/puzzle.service
   `,
   styleUrl: './level-selector.component.css',
 })
-export class LevelSelectorComponent implements OnInit {
+export class LevelSelectorComponent implements OnInit, OnChanges {
   @Input() currentLevel: Level = 'beginner';
   @Input() currentTheme: string | null = null;
   
@@ -96,6 +96,12 @@ export class LevelSelectorComponent implements OnInit {
     // If a theme is pre-selected, open the filter tab
     if (this.currentTheme) {
       this.filterTabActive.set(true);
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['currentLevel'] && !changes['currentLevel'].firstChange) {
+      this.loadThemes(this.currentLevel);
     }
   }
 

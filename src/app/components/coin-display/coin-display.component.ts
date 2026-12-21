@@ -21,22 +21,25 @@ import { I18nService } from '../../core/services/i18n.service';
     .coin-display {
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: linear-gradient(135deg, #ffd700, #ffa000);
-      padding: 8px 20px;
-      border-radius: 24px;
-      box-shadow: 0 4px 15px rgba(255, 160, 0, 0.4), inset 0 2px 4px rgba(255,255,255,0.3);
-      border: 2px solid #fff;
-      color: #5d4037;
-      font-weight: 900;
-      font-size: 1.4rem;
+      gap: 6px;
+      background: linear-gradient(135deg, #ffd700, #f59e0b);
+      padding: 5px 12px;
+      height: 36px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35), inset 0 1px 2px rgba(255,255,255,0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      color: #452700;
+      font-weight: 800;
+      font-size: 15px;
       cursor: default;
       user-select: none;
       transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      overflow: hidden;
+      position: relative;
     }
 
     .coin-display:hover {
-      transform: scale(1.05);
+      transform: translateY(-1px);
     }
 
     .coin-icon-wrapper {
@@ -47,9 +50,9 @@ import { I18nService } from '../../core/services/i18n.service';
     }
 
     .coin-icon {
-      font-size: 1.8rem;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-      animation: spin 3s linear infinite;
+      font-size: 16px;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2));
+      animation: spin 4s linear infinite;
     }
 
     .coin-shine {
@@ -62,22 +65,22 @@ import { I18nService } from '../../core/services/i18n.service';
         45deg,
         transparent 0%,
         transparent 40%,
-        rgba(255, 255, 255, 0.6) 50%,
+        rgba(255, 255, 255, 0.55) 50%,
         transparent 60%,
         transparent 100%
       );
-      animation: shine 2s infinite;
+      animation: shine 2.8s infinite;
       pointer-events: none;
     }
 
     .coin-count {
-      text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+      text-shadow: 0 1px 1px rgba(255,255,255,0.45);
       font-family: 'Outfit', 'Inter', sans-serif;
     }
 
     @keyframes spin {
       0% { transform: rotateY(0); }
-      20% { transform: rotateY(360deg); }
+      18% { transform: rotateY(360deg); }
       100% { transform: rotateY(360deg); }
     }
 
@@ -86,31 +89,18 @@ import { I18nService } from '../../core/services/i18n.service';
       100% { transform: translate(100%, 100%); }
     }
 
-    /* Small screens optimization */
-    @media (max-width: 600px) {
-      .coin-display {
-        padding: 5px 10px;
-        gap: 6px;
-        font-size: 0.95rem;
-        border-radius: 16px;
-      }
-      .coin-icon {
-        font-size: 1.1rem;
-      }
-    }
-
-    @media (max-width: 430px) {
+    @media (max-width: 480px) {
       .coin-display {
         padding: 4px 8px;
+        height: 32px;
         gap: 4px;
-        font-size: 0.85rem;
-        border-width: 1px;
+        font-size: 13px;
+        border-radius: 10px;
       }
       .coin-icon {
-        font-size: 1rem;
+        font-size: 14px;
       }
     }
-
   `]
 })
 export class CoinDisplayComponent {

@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal, effect, ChangeDetectionStrategy, PLATFORM_ID, ChangeDetectorRef, ViewChild, HostListener } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy, PLATFORM_ID, ChangeDetectorRef, ViewChild, HostListener, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GameService } from './core/services/game.service';
@@ -10,11 +11,13 @@ import { I18nService } from './core/services/i18n.service';
 import { BoardComponent } from './components/board/board.component';
 import { PuzzleInfoComponent } from './components/puzzle-info/puzzle-info.component';
 import { ControlsComponent } from './components/controls/controls.component';
-import { LevelSelectorComponent } from './components/level-selector/level-selector.component';
 import { CrownTrackerComponent } from './components/crown-tracker/crown-tracker.component';
 import { HelpComponent } from './components/help/help.component';
 import { TutorialComponent } from './components/tutorial/tutorial.component';
 import { CoinDisplayComponent } from './components/coin-display/coin-display.component';
+import { PuzzleBrowserComponent, PuzzleSelectionEvent } from './components/puzzle-browser/puzzle-browser.component';
+import { MatchComponent } from './components/match/match.component';
+import { AcademyComponent } from './components/academy/academy.component';
 
 @Component({
   selector: 'app-root',
@@ -24,11 +27,13 @@ import { CoinDisplayComponent } from './components/coin-display/coin-display.com
     BoardComponent,
     PuzzleInfoComponent,
     ControlsComponent,
-    LevelSelectorComponent,
     CrownTrackerComponent,
     HelpComponent,
     TutorialComponent,
-    CoinDisplayComponent
+    CoinDisplayComponent,
+    PuzzleBrowserComponent,
+    MatchComponent,
+    AcademyComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.component.html',
@@ -39,6 +44,9 @@ export class AppComponent implements OnInit {
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
+  private destroyRef = inject(DestroyRef);
+  private lastNavigatedId: string | null = null;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly puzzleService = inject(PuzzleService);
   readonly gameService = inject(GameService);
@@ -55,7 +63,9 @@ export class AppComponent implements OnInit {
   readonly totalInBatch = signal<number>(0);
   readonly isLoading = signal<boolean>(true);
   readonly previousPlay = signal<PuzzlePlay | null>(null);
-  readonly isSettingsOpen = signal(false);
+  readonly activeTab = signal<'play' | 'match' | 'academy' | 'levels' | 'styles'>('play');
+  readonly pendingRoomCode = signal<string | null>(null);
+  readonly toastMessage = signal<string | null>(null);
 
   readonly boardThemes = BOARD_THEMES;
   readonly pieceSets = PIECE_SETS;
@@ -72,48 +82,49 @@ export class AppComponent implements OnInit {
 
   constructor() {
     // Listen for puzzle complete
-    this.gameService.puzzleComplete$.subscribe(() => {
-      const p = this.currentPuzzle();
-      if (p) {
-        const level = this.currentLevel();
+    this.gameService.puzzleComplete$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(async () => {
+        const p = this.currentPuzzle();
+        if (p) {
+          const level = this.currentLevel();
 
-        // Calculate Coins
-        const levelBaseRewards: Record<Level, number> = {
-          beginner: 10,
-          intermediate: 20,
-          advanced: 30,
-          master: 40,
-          grandmaster: 50
-        };
-        const base = levelBaseRewards[level] || 10;
-        const deduction = this.gameService.errorCount() * 5;
-        const coinReward = Math.max(0, base - deduction);
-        this.storageService.addCoins(coinReward);
+          // Calculate Coins
+          const levelBaseRewards: Record<Level, number> = {
+            beginner: 10,
+            intermediate: 20,
+            advanced: 30,
+            master: 40,
+            grandmaster: 50
+          };
+          const base = levelBaseRewards[level] || 10;
+          const deduction = this.gameService.errorCount() * 5;
+          const coinReward = Math.max(0, base - deduction);
+          this.storageService.addCoins(coinReward);
 
-        // Award 1 crown per puzzle (crowns replace rings)
-        let crownsEarned = 1;
-        this.storageService.addCrowns(level, 1);
+          // Award 1 crown per puzzle (crowns replace rings)
+          let crownsEarned = 1;
+          this.storageService.addCrowns(level, 1);
 
-        // Save detailed history
-        this.storageService.savePlay(p.id, this.gameService.errorCount());
-        this.storageService.incrementSolvedCount(level);
-        
-        // Batch completion: award 50 extra crowns
-        const isBatchComplete = this.checkBatchCompletion();
-        if (isBatchComplete) {
-          const didComplete = this.storageService.markBatchComplete(level, this.currentBatchIndex());
-          if (didComplete) {
-            crownsEarned += 50;
-            // lastCrownsEarned already set inside addCrowns; update to total
-            this.storageService.lastCrownsEarned.set(crownsEarned);
+          // Save detailed history
+          this.storageService.savePlay(p.id, this.gameService.errorCount());
+          this.storageService.incrementSolvedCount(level);
+          
+          // Batch completion: award 50 extra crowns only when every puzzle in batch is solved
+          const isBatchComplete = await this.checkBatchCompletion(level, this.currentBatchIndex());
+          if (isBatchComplete) {
+            const didComplete = this.storageService.markBatchComplete(level, this.currentBatchIndex());
+            if (didComplete) {
+              crownsEarned += 50;
+              this.storageService.lastCrownsEarned.set(crownsEarned);
+            }
           }
+          
+          // Refresh local history view
+          this.previousPlay.set(this.storageService.getPlay(p.id));
+          this.cdr.markForCheck();
         }
-        
-        // Refresh local history view
-        this.previousPlay.set(this.storageService.getPlay(p.id));
-        this.cdr.markForCheck();
-      }
-    });
+      });
   }
 
   ngOnInit() {
@@ -127,23 +138,40 @@ export class AppComponent implements OnInit {
         }, 800);
       }
 
-      this.route.queryParams.subscribe(params => {
-        const id = params['id'];
-        const theme = params['theme'];
+      this.route.queryParams
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(params => {
+          const searchRoom = typeof window !== 'undefined'
+            ? new URLSearchParams(window.location.search).get('room')
+            : null;
+          const room = params['room'] || searchRoom;
+          if (room) {
+            this.pendingRoomCode.set(room);
+            this.activeTab.set('match');
+            this.isLoading.set(false);
+            return;
+          }
 
-        if (theme) {
-          this.currentThemeFilter.set(theme);
-        }
+          const id = params['id'];
+          const theme = params['theme'];
 
-        if (id) {
-          this.loadPuzzleById(id);
-        } else if (this.storageService.isFirstTime()) {
-          // First time user: start with the very first puzzle of Beginner
-          this.loadFirstPuzzle();
-        } else {
-          this.loadRandomPuzzle();
-        }
-      });
+          if (theme) {
+            this.currentThemeFilter.set(theme);
+          }
+
+          if (id && id === this.lastNavigatedId) {
+            return;
+          }
+
+          if (id) {
+            this.loadPuzzleById(id);
+          } else if (this.storageService.isFirstTime()) {
+            // First time user: start with the very first puzzle of Beginner
+            this.loadFirstPuzzle();
+          } else {
+            this.loadRandomPuzzle();
+          }
+        });
     }
   }
 
@@ -189,40 +217,72 @@ export class AppComponent implements OnInit {
     this.gameService.loadPuzzle(puzzle);
     this.previousPlay.set(this.storageService.getPlay(puzzle.id));
 
-    // Update batch progress
-    const idx = await this.puzzleService.getPuzzleIndexInBatch(this.currentLevel(), this.currentBatchIndex(), puzzle.id);
-    const total = await this.puzzleService.getBatchPuzzleCount(this.currentLevel(), this.currentBatchIndex());
-    this.puzzleIndexInBatch.set(idx);
-    this.totalInBatch.set(total);
+    const level = this.currentLevel();
+    const batchIdx = this.currentBatchIndex();
+    const cached = this.puzzleService.getCachedBatch(level, batchIdx);
+
+    if (cached) {
+      const idx = cached.findIndex(p => p.id === puzzle.id);
+      this.puzzleIndexInBatch.set(idx);
+      this.totalInBatch.set(cached.length);
+      if (idx >= cached.length - 6) {
+        this.puzzleService.prefetchNextBatch(level, batchIdx);
+      }
+    } else {
+      const batch = await this.puzzleService.getBatch(level, batchIdx);
+      this.puzzleIndexInBatch.set(batch.findIndex(p => p.id === puzzle.id));
+      this.totalInBatch.set(batch.length);
+    }
+    if (typeof document !== 'undefined') {
+      document.title = `Rob Chess — ${this.i18n.t(level)} #${puzzle.id} (⚡${puzzle.rating})`;
+    }
     this.cdr.markForCheck();
   }
 
   async onNextPuzzle() {
     if (this.isLoading()) return;
-    this.isLoading.set(true);
-
-    let nextPuzzle: Puzzle;
-    let nextBatch: number;
 
     const p = this.currentPuzzle();
+    const level = this.currentLevel();
+    const batchIdx = this.currentBatchIndex();
+    const theme = this.currentThemeFilter() ?? undefined;
     const useRandom = this.storageService.randomNext();
 
-    if (p && !useRandom) {
-      // Sequential play
-      const result = await this.puzzleService.getNextPuzzleInBatch(this.currentLevel(), this.currentBatchIndex(), p.id);
-      nextPuzzle = result.puzzle;
-      nextBatch = result.batchIndex;
-    } else {
-      // Random play (within theme if selected)
-      const result = await this.puzzleService.getRandomPuzzle(this.currentLevel(), this.currentThemeFilter() ?? undefined);
-      nextPuzzle = result.puzzle;
-      nextBatch = result.batchIndex;
+    // Instant zero-flash transition when next puzzle is already in memory
+    const cachedBatch = this.puzzleService.getCachedBatch(level, batchIdx);
+    const canTransitionInstantly =
+      !!p && !useRandom && !!cachedBatch &&
+      (() => {
+        const idx = cachedBatch.findIndex(item => item.id === p.id);
+        if (idx === -1 || idx >= cachedBatch.length - 1) return false;
+        if (!theme) return true;
+        return cachedBatch.slice(idx + 1).some(item => item.themes.includes(theme));
+      })();
+
+    if (!canTransitionInstantly) {
+      this.isLoading.set(true);
     }
 
-    this.currentBatchIndex.set(nextBatch);
-    this.setupPuzzle(nextPuzzle);
-    this.updateUrl(this.currentLevel(), nextBatch, nextPuzzle.id);
-    this.isLoading.set(false);
+    try {
+      let nextPuzzle: Puzzle;
+      let nextBatch: number;
+
+      if (p && !useRandom) {
+        const result = await this.puzzleService.getNextPuzzleInBatch(level, batchIdx, p.id, theme);
+        nextPuzzle = result.puzzle;
+        nextBatch = result.batchIndex;
+      } else {
+        const result = await this.puzzleService.getRandomPuzzle(level, theme);
+        nextPuzzle = result.puzzle;
+        nextBatch = result.batchIndex;
+      }
+
+      this.currentBatchIndex.set(nextBatch);
+      await this.setupPuzzle(nextPuzzle);
+      this.updateUrl(level, nextBatch, nextPuzzle.id);
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
   onRetryPuzzle() {
@@ -230,7 +290,7 @@ export class AppComponent implements OnInit {
   }
 
   @HostListener('window:keydown.enter', ['$event'])
-  handleEnterKey(event: KeyboardEvent) {
+  handleEnterKey(event: Event) {
     // Only trigger if not typing in an input
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
       return;
@@ -238,8 +298,27 @@ export class AppComponent implements OnInit {
     this.onNextPuzzle();
   }
 
-  toggleSettings() {
-    this.isSettingsOpen.update(v => !v);
+  setTab(tab: 'play' | 'match' | 'academy' | 'levels' | 'styles') {
+    this.activeTab.set(tab);
+  }
+
+  getLevelEmoji(level: Level): string {
+    switch (level) {
+      case 'beginner': return '🌱';
+      case 'intermediate': return '📈';
+      case 'advanced': return '🔥';
+      case 'master': return '🎓';
+      case 'grandmaster': return '🏆';
+    }
+  }
+
+  async onBrowserPuzzleSelect(ev: PuzzleSelectionEvent) {
+    this.currentLevel.set(ev.level);
+    this.currentBatchIndex.set(ev.batchIndex);
+    this.currentThemeFilter.set(ev.theme);
+    this.activeTab.set('play');
+    await this.setupPuzzle(ev.puzzle);
+    this.updateUrl(ev.level, ev.batchIndex, ev.puzzle.id);
   }
 
   toggleSound() {
@@ -263,9 +342,11 @@ export class AppComponent implements OnInit {
 
   private updateUrl(level: string, batchIndex: number, puzzleId: string) {
     const theme = this.currentThemeFilter();
+    const encodedId = `${level}_${batchIndex}_${puzzleId}`;
+    this.lastNavigatedId = encodedId;
     this.router.navigate([], {
       queryParams: {
-        id: `${level}_${batchIndex}_${puzzleId}`,
+        id: encodedId,
         theme: theme || null
       },
       queryParamsHandling: 'merge',
@@ -295,13 +376,24 @@ export class AppComponent implements OnInit {
 
   private copyToClipboard(text: string) {
     navigator.clipboard.writeText(text).then(() => {
-      alert(this.i18n.t('puzzleShared'));
+      this.showToast(this.i18n.t('puzzleShared'));
     });
   }
 
-  private checkBatchCompletion(): boolean {
-    // In a real app we'd verify every ID in the batch is solved.
-    // For now we assume finishing the last index implies finishing the batch.
-    return this.puzzleIndexInBatch() === this.totalInBatch() - 1;
+  private showToast(message: string) {
+    this.toastMessage.set(message);
+    if (this.toastTimer !== null) {
+      clearTimeout(this.toastTimer);
+    }
+    this.toastTimer = setTimeout(() => {
+      this.toastTimer = null;
+      this.toastMessage.set(null);
+    }, 2600);
+  }
+
+  private async checkBatchCompletion(level: Level, batchIndex: number): Promise<boolean> {
+    const batch = await this.puzzleService.getBatch(level, batchIndex);
+    if (!batch.length) return false;
+    return batch.every(puzzle => this.storageService.isPuzzleSolved(puzzle.id));
   }
 }

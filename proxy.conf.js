@@ -7,7 +7,9 @@ const PROXY_CONFIG = {
     "secure": false,
     "bypass": function (req, res, proxyOptions) {
       if (req.url.startsWith('/puzzles_data')) {
-        const filePath = path.join(process.cwd(), 'docs', req.url);
+        const publicPath = path.join(process.cwd(), 'public', req.url);
+        const docsPath = path.join(process.cwd(), 'docs', req.url);
+        const filePath = fs.existsSync(publicPath) ? publicPath : docsPath;
         if (fs.existsSync(filePath)) {
           // Serve JSON directly to bypass proxy
           res.setHeader('Content-Type', 'application/json');

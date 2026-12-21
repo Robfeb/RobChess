@@ -1,4 +1,4 @@
-import { Component, Input, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -49,13 +49,15 @@ import { CommonModule } from '@angular/common';
   `],
 })
 export class HintArrowComponent {
-  @Input() from = '';
-  @Input() to = '';
-  @Input() orientation: 'white' | 'black' = 'white';
+  readonly from = input<string>('');
+  readonly to = input<string>('');
+  readonly orientation = input<'white' | 'black'>('white');
 
   readonly arrowPath = computed(() => {
-    if (!this.from || !this.to) return null;
-    return this.computeArrow(this.from, this.to, this.orientation);
+    const fromSq = this.from();
+    const toSq = this.to();
+    if (!fromSq || !toSq) return null;
+    return this.computeArrow(fromSq, toSq, this.orientation());
   });
 
   private squareToXY(sq: string, orientation: 'white' | 'black'): { x: number; y: number } {

@@ -65,14 +65,6 @@ import { GameService } from '../../core/services/game.service';
       }
 
       <!-- Game Stats -->
-      <div class="stats-row orientation-row">
-        <!-- Orientation -->
-        <div class="stat-item orientation-badge" [class.is-white]="game.boardState().orientation === 'white'" [class.is-black]="game.boardState().orientation === 'black'">
-          <span class="stat-dot" [class.is-white]="game.boardState().orientation === 'white'" [class.is-black]="game.boardState().orientation === 'black'"></span>
-          <span class="stat-text">{{ i18n.t('youPlayAs') }} <strong>{{ game.boardState().orientation === 'white' ? i18n.t('white') : i18n.t('black') }}</strong></span>
-        </div>
-      </div>
-
       <div class="stats-row">
         <div class="stat-item badges">
           <span class="stat-badge error" [title]="i18n.t('errors')">

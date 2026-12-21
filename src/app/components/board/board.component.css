@@ -12,6 +12,35 @@
   width: 100%;
 }
 
+/* ──────────────────────── Unified Status Bar & Active Piece Pill ── */
+.board-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+}
+
+.active-piece-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(var(--accent-rgb), 0.16);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  color: var(--text);
+  animation: tooltipPop 0.15s ease-out;
+}
+
+.piece-glyph {
+  font-size: 15px;
+  line-height: 1;
+}
+
 /* ──────────────────────── Player colour banner ── */
 .player-color-banner {
   display: flex;
@@ -61,6 +90,31 @@
   -webkit-user-select: none;
 }
 
+.board-frame {
+  position: relative;
+  width: 100%;
+  padding: 8px;
+  background: var(--frame-bg);
+  border: 2.5px solid var(--frame-border);
+  border-radius: calc(var(--board-radius, 8px) + 5px);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+  transition: background 0.3s ease, border-color 0.3s ease, border-radius 0.3s ease;
+}
+
+.board-frame.capture-shake {
+  animation: boardImpactShake 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes boardImpactShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2.5px, 1.5px); }
+  45% { transform: translate(2.5px, -1.5px); }
+  70% { transform: translate(-1.5px, -1px); }
+}
+
 .board-grid {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -68,9 +122,11 @@
   width: 100%;
   aspect-ratio: 1;
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--board-radius, 8px);
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,255,255,0.08);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(0, 0, 0, 0.25),
+    0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 /* ──────────────────────── Squares ── */
@@ -80,7 +136,92 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: filter 0.1s ease;
+  transition: filter 0.12s ease;
+}
+
+.square.sq-light {
+  background-color: var(--sq-light);
+  color: var(--sq-dark);
+}
+
+.square.sq-dark {
+  background-color: var(--sq-dark);
+  color: var(--sq-light);
+}
+
+/* ──────────────────────── Board Textures (CSS + SVG patterns, 0 image quota) ── */
+/* Comic Pop: subtle halftone dots + crisp comic ink grid */
+.tex-comic .square.sq-dark {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1.1px, transparent 1.1px);
+  background-size: 7px 7px;
+}
+.tex-comic .square.sq-light {
+  background-image: radial-gradient(rgba(180, 145, 90, 0.12) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+.tex-comic .board-grid {
+  box-shadow: inset 0 0 0 2.5px #111318;
+}
+
+/* Kawaii: soft pastel candy sheen + dreamy inner glow */
+.tex-kawaii .square.sq-light {
+  background-image: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.75), transparent 65%);
+}
+.tex-kawaii .square.sq-dark {
+  background-image:
+    radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.22), transparent 55%),
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 14px 14px;
+}
+
+/* Gothic: carved cathedral stone mineral bevels */
+.tex-gothic .square.sq-light {
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 50%, rgba(0, 0, 0, 0.08) 100%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 6px);
+}
+.tex-gothic .square.sq-dark {
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, transparent 50%, rgba(0, 0, 0, 0.24) 100%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px);
+}
+
+/* Parchment (Middle-Earth): antique map paper & aged oak grain */
+.tex-parchment .square.sq-light {
+  background-image:
+    radial-gradient(ellipse at center, transparent 50%, rgba(139, 94, 43, 0.12) 100%),
+    repeating-linear-gradient(0deg, rgba(120, 80, 35, 0.03) 0 1px, transparent 1px 5px);
+}
+.tex-parchment .square.sq-dark {
+  background-image:
+    repeating-linear-gradient(92deg, rgba(45, 25, 10, 0.08) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, rgba(255, 230, 175, 0.08), rgba(0, 0, 0, 0.14));
+}
+
+/* Magic World: candlelit enchanted stone + subtle starlight sparkles */
+.tex-magic .square.sq-light {
+  background-image: radial-gradient(circle at 50% 45%, rgba(255, 248, 220, 0.45), transparent 70%);
+}
+.tex-magic .square.sq-dark {
+  background-image:
+    radial-gradient(circle at 22% 28%, rgba(250, 204, 21, 0.24) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 76% 68%, rgba(255, 255, 255, 0.22) 0 1.2px, transparent 1.8px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.18));
+}
+
+/* Retro Kingdom (Arcade): crisp beveled tile relief */
+.tex-arcade .square {
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* Classic Wood: warm organic wood grain */
+.tex-wood .square.sq-light {
+  background-image: repeating-linear-gradient(88deg, rgba(130, 82, 34, 0.045) 0 2px, transparent 2px 9px);
+}
+.tex-wood .square.sq-dark {
+  background-image: repeating-linear-gradient(92deg, rgba(40, 20, 5, 0.09) 0 2px, transparent 2px 8px);
 }
 
 .square.selected::after {
@@ -88,6 +229,7 @@
   position: absolute;
   inset: 0;
   background: var(--sq-selected);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
   z-index: 1;
   pointer-events: none;
 }
@@ -106,7 +248,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--sq-check);
+  background: radial-gradient(circle at center, var(--sq-check) 0%, rgba(220, 20, 60, 0.42) 52%, transparent 82%);
   z-index: 1;
   pointer-events: none;
 }
@@ -156,15 +298,231 @@
   background-repeat: no-repeat;
   background-position: center;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
-  transition: opacity 0.1s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease, opacity 0.1s ease;
+}
+
+.square.selected .piece {
+  transform: scale(1.07) translateY(-2px);
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,0.48));
+}
+
+/* ──────────────────────── Piece Movement, Attack & KO Animations (60 FPS) ── */
+.piece.anim-slide {
+  z-index: 9;
+  will-change: transform;
+  animation: pieceSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pieceSlide {
+  0% {
+    transform: translate(var(--dx, 0%), var(--dy, 0%)) scale(1.05);
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.42));
+  }
+  55% {
+    transform: translate(calc(var(--dx, 0%) * 0.15), calc(var(--dy, 0%) * 0.15 - 6%)) scale(1.12);
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.48));
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  }
+}
+
+.piece.anim-knight {
+  z-index: 10;
+  will-change: transform;
+  animation: knightLeap 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes knightLeap {
+  0% {
+    transform: translate(var(--dx, 0%), var(--dy, 0%)) scale(1.04) rotate(0deg);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.38));
+  }
+  48% {
+    transform: translate(calc(var(--dx, 0%) * 0.45), calc(var(--dy, 0%) * 0.45 - 34%)) scale(1.26) rotate(-7deg);
+    filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.5));
+  }
+  84% {
+    transform: translate(0, 3%) scale(1.06, 0.94) rotate(2deg);
+  }
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  }
+}
+
+.piece.anim-attack {
+  z-index: 11;
+  will-change: transform;
+  animation: pieceAttack 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes pieceAttack {
+  0% {
+    transform: translate(var(--dx, 0%), var(--dy, 0%)) scale(1.08);
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+  }
+  52% {
+    transform: translate(calc(var(--dx, 0%) * -0.06), calc(var(--dy, 0%) * -0.06 - 10%)) scale(1.26) rotate(var(--attack-tilt, 8deg));
+    filter: drop-shadow(0 12px 18px rgba(239, 68, 68, 0.65)) brightness(1.18);
+  }
+  74% {
+    transform: translate(0, 4%) scale(1.12, 0.9) rotate(0deg);
+    filter: drop-shadow(0 4px 8px rgba(250, 204, 21, 0.55));
+  }
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  }
+}
+
+/* Captured Piece Death / KO Animation */
+.captured-ghost {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  z-index: 8;
+  pointer-events: none;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  will-change: transform, opacity, filter;
+  animation: pieceKO 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes pieceKO {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-18%) scale(1.14) rotate(18deg);
+    filter: brightness(2) sepia(0.8) hue-rotate(-35deg) saturate(4);
+  }
+  65% {
+    opacity: 0.72;
+    transform: translateY(-28%) scale(0.75) rotate(48deg);
+    filter: brightness(1.4) blur(0.6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10%) scale(0.18) rotate(82deg);
+    filter: brightness(0.6) blur(2px);
+  }
+}
+
+/* Comic-Book Impact Burst FX */
+.capture-burst {
+  position: absolute;
+  inset: -16%;
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.burst-ring {
+  position: absolute;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  border: 3.5px solid #facc15;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.85), inset 0 0 8px rgba(250, 204, 21, 0.7);
+  animation: burstRing 0.42s ease-out forwards;
+}
+
+@keyframes burstRing {
+  0%   { transform: scale(0.2); opacity: 1; }
+  70%  { transform: scale(1.15); opacity: 0.8; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+.burst-star {
+  width: 78%;
+  height: 78%;
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.85));
+  animation: burstStar 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+
+.coach-arrows-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes burstStar {
+  0%   { transform: scale(0.15) rotate(-25deg); opacity: 0; }
+  30%  { transform: scale(1.08) rotate(10deg); opacity: 0.96; }
+  75%  { transform: scale(0.95) rotate(22deg); opacity: 0.55; }
+  100% { transform: scale(1.25) rotate(35deg); opacity: 0; }
+}
+
+/* ──────────────────────── Floating Piece Type Tooltip ── */
+.piece-tooltip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 18, 28, 0.94);
+  color: #f8fafc;
+  border: 1px solid rgba(250, 204, 21, 0.7);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 15;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: tooltipPop 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.piece-tooltip.below {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+
+.piece-tooltip.align-left {
+  left: 2px;
+  transform: none;
+  animation: none;
+}
+
+.piece-tooltip.align-right {
+  left: auto;
+  right: 2px;
+  transform: none;
+  animation: none;
+}
+
+.piece-tooltip-glyph {
+  font-size: 13px;
+  line-height: 1;
+  color: #facc15;
+}
+
+@keyframes tooltipPop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.9); }
+  to   { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
 /* ──────────────────────── Coordinate labels ── */
 .coord {
   position: absolute;
-  font-size: clamp(7px, 1.5vw, 11px);
-  font-weight: 700;
-  opacity: 0.75;
+  font-size: clamp(8px, 1.6vw, 11px);
+  font-weight: 800;
+  opacity: 0.85;
   line-height: 1;
   z-index: 4;
   pointer-events: none;
@@ -327,5 +685,32 @@
 
 .reward-value {
   font-size: 20px;
+}
+
+/* Compact board chrome in mobile landscape */
+@media (orientation: landscape) and (max-height: 540px) {
+  .board-container {
+    gap: 3px;
+  }
+
+  .board-status-bar {
+    min-height: 24px;
+  }
+
+  .player-color-banner,
+  .active-piece-pill {
+    padding: 2px 9px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .player-dot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .board-frame {
+    padding: 5px;
+  }
 }
 

@@ -325,3 +325,32 @@
     display: none;
   }
 }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .puzzle-info {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .rating-badge {
+    padding: 3px 9px;
+  }
+
+  .rating-value {
+    font-size: 14px;
+  }
+
+  .progress-label {
+    font-size: 10px;
+  }
+
+  .themes-row {
+    gap: 4px;
+  }
+
+  .theme-chip {
+    padding: 2px 7px;
+    font-size: 10px;
+  }
+}

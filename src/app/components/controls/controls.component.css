@@ -87,3 +87,22 @@
     font-size: 14px;
   }
 }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .action-buttons {
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+    border-radius: 10px;
+  }
+
+  .primary-btn {
+    height: 36px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+}

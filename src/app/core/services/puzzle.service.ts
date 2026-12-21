@@ -13,9 +13,14 @@ export interface Puzzle {
 }
 
 export interface Structure {
+  version?: number;
   levels: Record<string, number>;
   shard_size: number;
+  batch_size?: number;
+  themes?: string[];
 }
+
+type CompactPuzzleTuple = [string, string, string, string, number, number[]];
 
 export type Level = 'beginner' | 'intermediate' | 'advanced' | 'master' | 'grandmaster';
 export const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced', 'master', 'grandmaster'];
@@ -27,9 +32,18 @@ export class PuzzleService {
   private structure: Structure | null = null;
   private themesCache: Record<string, Record<string, number[]>> = {};
   private batchCache: Record<string, Puzzle[]> = {};
+  private inFlightBatches: Record<string, Promise<Puzzle[]> | undefined> = {};
 
   private get baseUrl(): string {
     return './puzzles_data';
+  }
+
+  hasBatchCached(level: Level, batchIndex: number): boolean {
+    return !!this.batchCache[`${level}_${batchIndex}`];
+  }
+
+  getCachedBatch(level: Level, batchIndex: number): Puzzle[] | null {
+    return this.batchCache[`${level}_${batchIndex}`] ?? null;
   }
 
   async getStructure(): Promise<Structure> {
@@ -51,15 +65,51 @@ export class PuzzleService {
   }
 
   async getBatch(level: Level, batchIndex: number): Promise<Puzzle[]> {
-    const structure = await this.getStructure();
-    const shardIndex = Math.floor(batchIndex / structure.shard_size);
     const key = `${level}_${batchIndex}`;
-    if (!this.batchCache[key]) {
-      this.batchCache[key] = await firstValueFrom(
-        this.http.get<Puzzle[]>(`${this.baseUrl}/${level}/${shardIndex}/batch_${batchIndex}.json`)
-      );
+    if (this.batchCache[key]) {
+      return this.batchCache[key];
     }
-    return this.batchCache[key];
+    if (this.inFlightBatches[key]) {
+      return this.inFlightBatches[key]!;
+    }
+    const promise = (async () => {
+      const structure = await this.getStructure();
+      const shardIndex = Math.floor(batchIndex / structure.shard_size);
+      const raw = await firstValueFrom(
+        this.http.get<(Puzzle | CompactPuzzleTuple)[]>(`${this.baseUrl}/${level}/${shardIndex}/batch_${batchIndex}.json`)
+      );
+      const dict = structure.themes ?? [];
+      const data: Puzzle[] = raw.map(item => {
+        if (Array.isArray(item)) {
+          const solution = item[3] ? item[3].split(' ') : [];
+          return {
+            id: item[0],
+            fen: item[1],
+            setup: item[2],
+            solution,
+            rating: item[4],
+            themes: item[5].map(idx => dict[idx] ?? '').filter(Boolean),
+            total_moves: Math.ceil(solution.length / 2),
+          };
+        }
+        return item;
+      });
+      this.batchCache[key] = data;
+      delete this.inFlightBatches[key];
+      return data;
+    })();
+    this.inFlightBatches[key] = promise;
+    return promise;
+  }
+
+  prefetchNextBatch(level: Level, currentBatchIndex: number): void {
+    void this.getStructure().then(structure => {
+      const total = structure.levels[level] ?? 1;
+      const nextBatch = (currentBatchIndex + 1) % total;
+      if (!this.hasBatchCached(level, nextBatch)) {
+        void this.getBatch(level, nextBatch).catch(() => {});
+      }
+    }).catch(() => {});
   }
 
   async getPuzzleById(encodedId: string): Promise<{ puzzle: Puzzle; level: Level; batchIndex: number } | null> {
@@ -115,16 +165,46 @@ export class PuzzleService {
     return { puzzle, batchIndex };
   }
 
-  async getNextPuzzleInBatch(level: Level, batchIndex: number, currentPuzzleId: string): Promise<{ puzzle: Puzzle; batchIndex: number }> {
+  async getNextPuzzleInBatch(
+    level: Level,
+    batchIndex: number,
+    currentPuzzleId: string,
+    theme?: string
+  ): Promise<{ puzzle: Puzzle; batchIndex: number }> {
     const structure = await this.getStructure();
     const batch = await this.getBatch(level, batchIndex);
     const idx = batch.findIndex(p => p.id === currentPuzzleId);
+
+    if (theme) {
+      // Find next matching puzzle in current batch
+      for (let i = idx + 1; i < batch.length; i++) {
+        if (batch[i].themes.includes(theme)) {
+          return { puzzle: batch[i], batchIndex };
+        }
+      }
+      // Move to next batch containing this theme
+      const themes = await this.getThemes(level);
+      const themeBatches = themes[theme];
+      if (themeBatches && themeBatches.length > 0) {
+        const pos = themeBatches.indexOf(batchIndex);
+        const nextBatch = themeBatches[(pos + 1) % themeBatches.length];
+        const nextBatchData = await this.getBatch(level, nextBatch);
+        const match = nextBatchData.find(p => p.themes.includes(theme)) ?? nextBatchData[0];
+        return { puzzle: match, batchIndex: nextBatch };
+      }
+    }
+
     if (idx !== -1 && idx < batch.length - 1) {
+      // Prefetch next batch when approaching end of current batch
+      if (idx >= batch.length - 6) {
+        this.prefetchNextBatch(level, batchIndex);
+      }
       return { puzzle: batch[idx + 1], batchIndex };
     }
     // Move to next batch
     const nextBatch = (batchIndex + 1) % (structure.levels[level] ?? 1);
     const nextBatchData = await this.getBatch(level, nextBatch);
+    this.prefetchNextBatch(level, nextBatch);
     return { puzzle: nextBatchData[0], batchIndex: nextBatch };
   }
 

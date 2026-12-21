@@ -29,8 +29,12 @@ export class StorageService {
   private readonly RANDOM_NEXT_KEY = 'rob-chess-random-next';
   private readonly PLAYS_KEY = 'rob-chess-plays';
   private readonly COINS_KEY = 'rob-chess-coins';
+  private readonly LESSONS_KEY = 'rob-chess-lessons';
 
   readonly totalCrowns = signal(0);
+  readonly crownsByLevel = signal<Record<string, number>>({});
+  readonly solvedIds = signal<Set<string>>(new Set());
+  readonly completedLessons = signal<Set<string>>(new Set());
   readonly totalSolved = signal(0);
   readonly soundEnabled = signal(true);
   readonly randomNext = signal(false);
@@ -41,7 +45,10 @@ export class StorageService {
   readonly lastCoinsEarned = signal(0);
 
   constructor() {
-    this.totalCrowns.set(this.getAllCrowns());
+    this.solvedIds.set(this.readSolvedIds());
+    this.completedLessons.set(this.readCompletedLessons());
+    this.crownsByLevel.set(this.readCrownsMap());
+    this.totalCrowns.set(this.computeTotalCrowns(this.crownsByLevel()));
     this.totalSolved.set(this.getSolvedCount());
     this.soundEnabled.set(this.getSoundEnabled());
     this.randomNext.set(this.getRandomNext());
@@ -49,7 +56,7 @@ export class StorageService {
   }
 
   // --- Solved Puzzles ---
-  getSolvedIds(): Set<string> {
+  private readSolvedIds(): Set<string> {
     try {
       const raw = localStorage.getItem(this.SOLVED_KEY);
       return raw ? new Set(JSON.parse(raw)) : new Set();
@@ -58,14 +65,20 @@ export class StorageService {
     }
   }
 
+  getSolvedIds(): Set<string> {
+    return this.solvedIds();
+  }
+
   markSolved(puzzleId: string): void {
-    const ids = this.getSolvedIds();
+    const ids = new Set(this.solvedIds());
+    if (ids.has(puzzleId)) return;
     ids.add(puzzleId);
+    this.solvedIds.set(ids);
     localStorage.setItem(this.SOLVED_KEY, JSON.stringify([...ids]));
   }
 
   isPuzzleSolved(puzzleId: string): boolean {
-    return this.getSolvedIds().has(puzzleId);
+    return this.solvedIds().has(puzzleId);
   }
 
   // --- Play History ---
@@ -96,25 +109,27 @@ export class StorageService {
   }
 
   // --- Crowns ---
-  getCrowns(level: Level): number {
+  private readCrownsMap(): Record<string, number> {
     try {
       const raw = localStorage.getItem(this.CROWNS_KEY);
-      const crowns: Record<string, number> = raw ? JSON.parse(raw) : {};
-      return crowns[level] ?? 0;
+      return raw ? JSON.parse(raw) : {};
     } catch {
-      return 0;
+      return {};
     }
   }
 
-  private getAllCrowns(): number {
-    try {
-      const raw = localStorage.getItem(this.CROWNS_KEY);
-      if (!raw) return 0;
-      const crowns: Record<string, number> = JSON.parse(raw);
-      return Object.values(crowns).reduce((sum, v) => sum + v, 0);
-    } catch {
-      return 0;
-    }
+  private computeTotalCrowns(crowns: Record<string, number>): number {
+    return Object.values(crowns).reduce((sum, v) => sum + v, 0);
+  }
+
+  private persistCrowns(crowns: Record<string, number>): void {
+    this.crownsByLevel.set({ ...crowns });
+    localStorage.setItem(this.CROWNS_KEY, JSON.stringify(crowns));
+    this.totalCrowns.set(this.computeTotalCrowns(crowns));
+  }
+
+  getCrowns(level: Level): number {
+    return this.crownsByLevel()[level] ?? 0;
   }
 
   markBatchComplete(level: Level, batchIndex: number): boolean {
@@ -126,11 +141,9 @@ export class StorageService {
 
     // Award 50 crowns for completing a batch
     const BATCH_CROWN_BONUS = 50;
-    const raw = localStorage.getItem(this.CROWNS_KEY);
-    const crowns: Record<string, number> = raw ? JSON.parse(raw) : {};
+    const crowns = { ...this.crownsByLevel() };
     crowns[level] = (crowns[level] ?? 0) + BATCH_CROWN_BONUS;
-    localStorage.setItem(this.CROWNS_KEY, JSON.stringify(crowns));
-    this.totalCrowns.set(this.getAllCrowns());
+    this.persistCrowns(crowns);
     return true;
   }
 
@@ -225,11 +238,9 @@ export class StorageService {
 
     // Award 1 crown every 10 puzzles solved
     if (nextSolved > 0 && nextSolved % 10 === 0) {
-      const raw = localStorage.getItem(this.CROWNS_KEY);
-      const crowns: Record<string, number> = raw ? JSON.parse(raw) : {};
+      const crowns = { ...this.crownsByLevel() };
       crowns[level] = (crowns[level] ?? 0) + 1;
-      localStorage.setItem(this.CROWNS_KEY, JSON.stringify(crowns));
-      this.totalCrowns.set(this.getAllCrowns());
+      this.persistCrowns(crowns);
     }
   }
 
@@ -246,11 +257,34 @@ export class StorageService {
   }
 
   addCrowns(level: Level, amount: number): void {
-    const raw = localStorage.getItem(this.CROWNS_KEY);
-    const crowns: Record<string, number> = raw ? JSON.parse(raw) : {};
+    const crowns = { ...this.crownsByLevel() };
     crowns[level] = (crowns[level] ?? 0) + amount;
-    localStorage.setItem(this.CROWNS_KEY, JSON.stringify(crowns));
-    this.totalCrowns.set(this.getAllCrowns());
+    this.persistCrowns(crowns);
     this.lastCrownsEarned.set(amount);
+  }
+
+  // --- Academy Lessons ---
+  private readCompletedLessons(): Set<string> {
+    try {
+      const raw = localStorage.getItem(this.LESSONS_KEY);
+      return raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch {
+      return new Set();
+    }
+  }
+
+  isLessonCompleted(lessonId: string): boolean {
+    return this.completedLessons().has(lessonId);
+  }
+
+  markLessonComplete(lessonId: string): boolean {
+    const set = new Set(this.completedLessons());
+    if (set.has(lessonId)) return false;
+    set.add(lessonId);
+    this.completedLessons.set(set);
+    localStorage.setItem(this.LESSONS_KEY, JSON.stringify([...set]));
+    this.addCrowns('beginner', 5);
+    this.addCoins(25);
+    return true;
   }
 }
