@@ -60,8 +60,8 @@ flowchart TD
 ```
 
 ### Componentes clave
-- **[AppComponent](file:///Users/rob/git/RobChess/src/app/app.component.ts)**: Orquesta la barra superior compacta (logo, píldora de nivel, coronas, monedas y ayuda), la barra inferior nativa de **5 pestañas** (`🧩 Puzzles`, `⚔️ Partida`, `📚 Aprender`, `🗺️ Niveles`, `🎨 Estilos`), las rutas con hash (`#/?id=...` y `#/?room=...`) y las recompensas globales.
-- **[BoardComponent](file:///Users/rob/git/RobChess/src/app/components/board/board.component.ts)**: Tablero 8×8 reutilizable que funciona en dos modos:
+- **[AppComponent](src/app/app.component.ts)**: Orquesta la barra superior compacta (logo, píldora de nivel, coronas, monedas y ayuda), la barra inferior nativa de **5 pestañas** (`🧩 Puzzles`, `⚔️ Partida`, `📚 Aprender`, `🗺️ Niveles`, `🎨 Estilos`), las rutas con hash (`#/?id=...` y `#/?room=...`) y las recompensas globales.
+- **[BoardComponent](src/app/components/board/board.component.ts)**: Tablero 8×8 reutilizable que funciona en dos modos:
   - **Modo Puzzle (por defecto)**: conectado directamente a `GameService`.
   - **Modo Externo (`externalBoardState`)**: usado por `MatchComponent` y `AcademyComponent`, emitiendo clics (`squareClicked`) y renderizando flechas multi-color (`coachArrows`).
 
@@ -69,7 +69,7 @@ flowchart TD
 
 ## 2. Sistema de Puzzles y Formato Compacto v2
 
-Para manejar **2,128,817 puzzles** sin penalizar la carga inicial ni agotar la memoria del móvil, el dataset en `public/puzzles_data/` está fragmentado y compactado con [scripts/optimize_puzzles.js](file:///Users/rob/git/RobChess/scripts/optimize_puzzles.js):
+Para manejar **2,128,817 puzzles** sin penalizar la carga inicial ni agotar la memoria del móvil, el dataset en `public/puzzles_data/` está fragmentado y compactado con [scripts/optimize_puzzles.js](scripts/optimize_puzzles.js):
 
 - **`structure.json` (v2)**: guarda el número de lotes por nivel, `shard_size: 100`, `batch_size: 500` y un diccionario global `themes` con los 74 temas tácticos únicos.
 - **`themes_{level}.json`**: índice invertido que mapea cada tema táctico (ej. `mateIn2`, `fork`, `smotheredMate`) a los índices de lotes que lo contienen.
@@ -124,7 +124,7 @@ sequenceDiagram
 
 ## 3. Partida Real Offline contra Stockfish 19 + Modo Coach
 
-El modo **🤖 vs IA (Offline)** en [MatchComponent](file:///Users/rob/git/RobChess/src/app/components/match/match.component.ts) utiliza **Stockfish 19 WASM single-thread** (`public/stockfish/stockfish-19-lite-single.wasm`, 1.8 MB) ejecutado dentro de un **Web Worker** en [StockfishService](file:///Users/rob/git/RobChess/src/app/core/services/stockfish.service.ts). Al ser *single-thread*, no requiere `SharedArrayBuffer` ni cabeceras COOP/COEP, funcionando de forma nativa en GitHub Pages y offline.
+El modo **🤖 vs IA (Offline)** en [MatchComponent](src/app/components/match/match.component.ts) utiliza **Stockfish 19 WASM single-thread** (`public/stockfish/stockfish-19-lite-single.wasm`, 1.8 MB) ejecutado dentro de un **Web Worker** en [StockfishService](src/app/core/services/stockfish.service.ts). Al ser *single-thread*, no requiere `SharedArrayBuffer` ni cabeceras COOP/COEP, funcionando de forma nativa en GitHub Pages y offline.
 
 ```mermaid
 sequenceDiagram
@@ -164,7 +164,7 @@ sequenceDiagram
 
 ## 4. Multijugador Online Serverless (MQTT sobre WebSockets TLS)
 
-Como GitHub Pages solo aloja archivos estáticos, el multijugador en [PeerMultiplayerService](file:///Users/rob/git/RobChess/src/app/core/services/peer-multiplayer.service.ts) usa **MQTT.js sobre WSS** (`wss://broker.emqx.io:8084/mqtt`), evitando bloqueos de firewall/NAT/ICE habituales en WebRTC sin servidor TURN.
+Como GitHub Pages solo aloja archivos estáticos, el multijugador en [PeerMultiplayerService](src/app/core/services/peer-multiplayer.service.ts) usa **MQTT.js sobre WSS** (`wss://broker.emqx.io:8084/mqtt`), evitando bloqueos de firewall/NAT/ICE habituales en WebRTC sin servidor TURN.
 
 ```mermaid
 sequenceDiagram
@@ -202,7 +202,7 @@ sequenceDiagram
 
 ## 5. Pipeline de Animaciones 60 FPS y Efectos de Combate
 
-Toda la lógica visual de movimiento reside en [BoardComponent](file:///Users/rob/git/RobChess/src/app/components/board/board.component.ts) mediante un `effect()` que compara la posición anterior (`prevBoard`) con la nueva (`newBoard`), funcionando automáticamente en **Puzzles, vs Stockfish, Online y Academia**:
+Toda la lógica visual de movimiento reside en [BoardComponent](src/app/components/board/board.component.ts) mediante un `effect()` que compara la posición anterior (`prevBoard`) con la nueva (`newBoard`), funcionando automáticamente en **Puzzles, vs Stockfish, Online y Academia**:
 
 ```mermaid
 flowchart LR
@@ -223,7 +223,7 @@ flowchart LR
 
 ## 6. Academia Interactiva (Teoría + Práctica)
 
-[AcademyComponent](file:///Users/rob/git/RobChess/src/app/components/academy/academy.component.ts) carga las **30 lecciones** definidas en [academy-lessons.ts](file:///Users/rob/git/RobChess/src/app/core/data/academy-lessons.ts) (8 Aperturas, 8 Tácticas, 8 Patrones de Mate y 6 Finales), cada una con nivel (`basic`, `intermediate`, `advanced`), explicación teórica y pasos interactivos guiados:
+[AcademyComponent](src/app/components/academy/academy.component.ts) carga las **30 lecciones** definidas en [academy-lessons.ts](src/app/core/data/academy-lessons.ts) (8 Aperturas, 8 Tácticas, 8 Patrones de Mate y 6 Finales), cada una con nivel (`basic`, `intermediate`, `advanced`), explicación teórica y pasos interactivos guiados:
 
 ```mermaid
 stateDiagram-v2
@@ -243,7 +243,7 @@ stateDiagram-v2
 ## 7. Personalización, Persistencia y PWA Offline
 
 ### Piezas, Tableros y Tooltips
-- **[ThemeService](file:///Users/rob/git/RobChess/src/app/core/services/theme.service.ts)** gestiona **6 sets ilustrados Comic Art** en PNG transparente 256×256 (`public/pieces/{comic,kawaii,gothic,middle-earth,magic-world,retro-kingdom}/`), los 4 clásicos (`cburnett`, `merida`, `leipzig`, `chess24` local) y **10 tableros** (6 temáticos con marco exterior y texturas CSS puras + 4 clásicos).
+- **[ThemeService](src/app/core/services/theme.service.ts)** gestiona **6 sets ilustrados Comic Art** en PNG transparente 256×256 (`public/pieces/{comic,kawaii,gothic,middle-earth,magic-world,retro-kingdom}/`), los 4 clásicos (`cburnett`, `merida`, `leipzig`, `chess24` local) y **10 tableros** (6 temáticos con marco exterior y texturas CSS puras + 4 clásicos).
 - Al seleccionar un set Comic Art se sincroniza automáticamente su tablero recomendado (`recommendedBoardTheme`), manteniendo la libertad de cambiarlo después.
 - Al seleccionar o pasar el cursor sobre cualquier pieza, `BoardComponent` muestra un **tooltip flotante con el símbolo Unicode y el nombre traducido** en los 4 idiomas (`EN`, `ES`, `FR`, `CA`).
 
@@ -251,8 +251,8 @@ stateDiagram-v2
 Todos los datos se guardan en `localStorage` bajo claves `rob-chess-*`, cacheados en memoria mediante **Signals** (`totalCrowns`, `crownsByLevel`, `solvedIds`, `completedLessons`, `totalCoins`, `soundEnabled`, `randomNext`) para evitar llamadas repetidas a `JSON.parse()` en cada ciclo de detección de cambios.
 
 ### Caché Offline y Despliegue CI/CD
-- **[ngsw-config.json](file:///Users/rob/git/RobChess/ngsw-config.json)**:
+- **[ngsw-config.json](ngsw-config.json)**:
   - `app` (`prefetch`): HTML, JS, CSS y manifest.
   - `assets` (`lazy` / `prefetch` updates): PNGs de piezas, iconos, `og-image.png` y los binarios de Stockfish 19 (`/stockfish/*.js` y `*.wasm`).
   - `puzzle-data` (`performance`, hasta 1,000 lotes / 30 días): cachea cada lote de 51 KB consultado para poder resolver puzzles sin conexión.
-- **[.github/workflows/deploy.yml](file:///Users/rob/git/RobChess/.github/workflows/deploy.yml)**: cada `push` a `main` ejecuta en GitHub Actions con **Node 22** `npm install` → `npm run deploy` (`ng build --configuration production`) y publica el artefacto `docs/` en **`https://robfeb.github.io/RobChess/`**.
+- **[.github/workflows/deploy.yml](.github/workflows/deploy.yml)**: cada `push` a `main` ejecuta en GitHub Actions con **Node 22** `npm install` → `npm run deploy` (`ng build --configuration production`) y publica el artefacto `docs/` en **`https://robfeb.github.io/RobChess/`**.
