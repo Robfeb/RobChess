@@ -83,33 +83,21 @@ import {
       <!-- Interactive Lesson View (Theory + Guided Board Practice) -->
       @let lesson = activeLesson()!;
       <div class="lesson-runner">
-        <section class="lesson-board-col">
-          <app-board
-            [externalBoardState]="boardState()"
-            [coachArrows]="hintArrow()"
-            (squareClicked)="onSquareClick($event)"
-          ></app-board>
-        </section>
+        <div class="runner-top">
+          <button class="back-list-btn" (click)="closeLesson()">← {{ i18n.t('allLessons') }}</button>
+          <span class="runner-lesson-name">{{ lesson.emoji }} {{ pickText(lesson.title) }}</span>
+          <span class="step-badge">
+            {{ Math.min(stepIndex() + 1, lesson.steps.length) }} / {{ lesson.steps.length }}
+          </span>
+        </div>
 
-        <section class="lesson-panel-col">
-          <div class="runner-top">
-            <button class="back-list-btn" (click)="closeLesson()">← {{ i18n.t('allLessons') }}</button>
-            <span class="step-badge">
-              {{ Math.min(stepIndex() + 1, lesson.steps.length) }} / {{ lesson.steps.length }}
-            </span>
-          </div>
-
-          <div class="theory-card">
-            <div class="theory-title">{{ lesson.emoji }} {{ pickText(lesson.title) }}</div>
-            <p class="theory-body">{{ pickText(lesson.theory) }}</p>
-          </div>
-
-          <!-- Coach Guidance Box -->
+        <!-- Coach Guidance Box (placed ABOVE board on mobile so instructions are always visible!) -->
+        <div class="coach-area">
           @if (lessonCompleted()) {
             <div class="coach-card success">
               <div class="coach-card-title">🎉 {{ i18n.t('lessonCompleteTitle') }}</div>
               @if (lastExplanation()) {
-                <p>{{ lastExplanation() }}</p>
+                <p class="coach-exp-text">{{ lastExplanation() }}</p>
               }
               @if (justEarnedReward()) {
                 <div class="reward-earned">+5 👑 &nbsp; +25 🪙</div>
@@ -144,7 +132,20 @@ import {
               </div>
             </div>
           }
+        </div>
+
+        <section class="lesson-board-col">
+          <app-board
+            [externalBoardState]="boardState()"
+            [coachArrows]="hintArrow()"
+            (squareClicked)="onSquareClick($event)"
+          ></app-board>
         </section>
+
+        <div class="theory-card">
+          <div class="theory-title">{{ lesson.emoji }} {{ pickText(lesson.title) }}</div>
+          <p class="theory-body">{{ pickText(lesson.theory) }}</p>
+        </div>
       </div>
     }
   `,

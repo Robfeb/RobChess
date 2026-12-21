@@ -26,6 +26,7 @@ export class StorageService {
   private readonly RINGS_KEY = 'rob-chess-rings';
   private readonly SOLVED_COUNT_KEY = 'rob-chess-solved-count';
   private readonly SOUND_KEY = 'rob-chess-sound-enabled';
+  private readonly MUSIC_KEY = 'rob-chess-music-enabled';
   private readonly RANDOM_NEXT_KEY = 'rob-chess-random-next';
   private readonly PLAYS_KEY = 'rob-chess-plays';
   private readonly COINS_KEY = 'rob-chess-coins';
@@ -37,6 +38,7 @@ export class StorageService {
   readonly completedLessons = signal<Set<string>>(new Set());
   readonly totalSolved = signal(0);
   readonly soundEnabled = signal(true);
+  readonly musicEnabled = signal(false);
   readonly randomNext = signal(false);
   readonly totalCoins = signal(0);
   /** Crowns earned in the last puzzle (for overlay display) */
@@ -51,6 +53,7 @@ export class StorageService {
     this.totalCrowns.set(this.computeTotalCrowns(this.crownsByLevel()));
     this.totalSolved.set(this.getSolvedCount());
     this.soundEnabled.set(this.getSoundEnabled());
+    this.musicEnabled.set(this.getMusicEnabled());
     this.randomNext.set(this.getRandomNext());
     this.totalCoins.set(this.getCoins());
   }
@@ -210,6 +213,15 @@ export class StorageService {
   setSoundEnabled(val: boolean): void {
     localStorage.setItem(this.SOUND_KEY, String(val));
     this.soundEnabled.set(val);
+  }
+
+  getMusicEnabled(): boolean {
+    return localStorage.getItem(this.MUSIC_KEY) === 'true';
+  }
+
+  setMusicEnabled(val: boolean): void {
+    localStorage.setItem(this.MUSIC_KEY, String(val));
+    this.musicEnabled.set(val);
   }
 
   // --- Navigation ---

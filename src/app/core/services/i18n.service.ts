@@ -10,7 +10,7 @@ export type TranslationKey =
   | 'errors' | 'streak' | 'help' | 'legend' | 'helpDesc' | 'legendDesc'
   | 'startTutorial' | 'skipTutorial' | 'next' | 'back' | 'finish'
   | 'share' | 'rings' | 'puzzleShared'
-  | 'copyLink' | 'sound' | 'soundOn' | 'soundOff' | 'randomNext'
+  | 'copyLink' | 'sound' | 'soundOn' | 'soundOff' | 'music8bit' | 'toggleMenu' | 'randomNext'
   | 'alreadyPlayed' | 'previousErrors' | 'playAgain' | 'coins'
   | 'pieceK' | 'pieceQ' | 'pieceR' | 'pieceB' | 'pieceN' | 'pieceP'
   | 'explore' | 'backToBoard' | 'appearance' | 'gameplay'
@@ -89,6 +89,8 @@ const EN: Translations = {
   sound: 'Sound',
   soundOn: 'Sound On',
   soundOff: 'Sound Off',
+  music8bit: '8-Bit Relax Music',
+  toggleMenu: 'Menu',
   randomNext: 'Random Selection',
   alreadyPlayed: 'You already played this puzzle!',
   previousErrors: 'Previous errors: {{count}}',
@@ -245,6 +247,8 @@ const ES: Translations = {
   sound: 'Sonido',
   soundOn: 'Sonido Activado',
   soundOff: 'Sonido Desactivado',
+  music8bit: 'Música 8-bit Relax',
+  toggleMenu: 'Menú',
   randomNext: 'Selección Aleatoria',
   alreadyPlayed: '¡Ya has jugado este puzzle!',
   previousErrors: 'Errores anteriores: {{count}}',
@@ -401,6 +405,8 @@ const FR: Translations = {
   sound: 'Son',
   soundOn: 'Son activé',
   soundOff: 'Son désactivé',
+  music8bit: 'Musique 8-bit Relax',
+  toggleMenu: 'Menu',
   randomNext: 'Sélection aléatoire',
   alreadyPlayed: 'Vous avez déjà joué ce puzzle !',
   previousErrors: 'Erreurs précédentes : {{count}}',
@@ -557,6 +563,8 @@ const CA: Translations = {
   sound: 'So',
   soundOn: 'So activat',
   soundOff: 'So desactivat',
+  music8bit: 'Música 8-bit Relax',
+  toggleMenu: 'Menú',
   randomNext: 'Selecció aleatòria',
   alreadyPlayed: 'Ja has jugat aquest puzzle!',
   previousErrors: 'Errors anteriors: {{count}}',

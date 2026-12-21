@@ -7,6 +7,7 @@ import { PuzzleService, Level, Puzzle } from './core/services/puzzle.service';
 import { PuzzlePlay, StorageService } from './core/services/storage.service';
 import { ThemeService, BOARD_THEMES, PIECE_SETS } from './core/services/theme.service';
 import { I18nService } from './core/services/i18n.service';
+import { SoundService } from './core/services/sound.service';
 
 import { BoardComponent } from './components/board/board.component';
 import { PuzzleInfoComponent } from './components/puzzle-info/puzzle-info.component';
@@ -53,6 +54,7 @@ export class AppComponent implements OnInit {
   readonly storageService = inject(StorageService);
   readonly i18n = inject(I18nService);
   readonly themeService = inject(ThemeService);
+  readonly soundService = inject(SoundService);
 
   readonly currentPuzzle = signal<Puzzle | null>(null);
   readonly currentLevel = signal<Level>('beginner');
@@ -64,6 +66,7 @@ export class AppComponent implements OnInit {
   readonly isLoading = signal<boolean>(true);
   readonly previousPlay = signal<PuzzlePlay | null>(null);
   readonly activeTab = signal<'play' | 'match' | 'academy' | 'levels' | 'styles'>('play');
+  readonly isMobileHeaderOpen = signal(false);
   readonly pendingRoomCode = signal<string | null>(null);
   readonly toastMessage = signal<string | null>(null);
 
@@ -321,8 +324,21 @@ export class AppComponent implements OnInit {
     this.updateUrl(ev.level, ev.batchIndex, ev.puzzle.id);
   }
 
+  @HostListener('window:pointerdown')
+  handleFirstInteraction() {
+    this.soundService.syncMusicOnInteraction();
+  }
+
+  toggleMobileHeader() {
+    this.isMobileHeaderOpen.update(v => !v);
+  }
+
   toggleSound() {
     this.storageService.setSoundEnabled(!this.storageService.soundEnabled());
+  }
+
+  toggleMusic() {
+    this.soundService.toggleMusic();
   }
 
   toggleRandomNext() {

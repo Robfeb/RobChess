@@ -1,13 +1,29 @@
 <main class="app-layout">
-  <!-- Compact Top Bar -->
-  <header class="app-header">
+  <!-- Mobile Compact Toggle Bar (keeps top header hidden by default on mobile) -->
+  <div class="mobile-top-toggle">
+    <button class="mobile-brand-chip" (click)="setTab('play')">
+      <img class="mini-logo" src="logo.png" alt="Rob Chess" />
+      <span>{{ getLevelEmoji(currentLevel()) }} {{ i18n.t(currentLevel()) }}</span>
+    </button>
+    <div class="mobile-quick-actions">
+      <button class="mini-icon-btn" [class.active]="storageService.musicEnabled()" (click)="toggleMusic()" [title]="i18n.t('music8bit')">
+        {{ storageService.musicEnabled() ? '🎵' : '🔇' }}
+      </button>
+      <button class="mini-icon-btn" [class.active]="isMobileHeaderOpen()" (click)="toggleMobileHeader()" [title]="i18n.t('toggleMenu')">
+        {{ isMobileHeaderOpen() ? '✕' : '☰' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Full Top Bar (always visible on desktop, toggled on mobile) -->
+  <header class="app-header" [class.mobile-open]="isMobileHeaderOpen()">
     <div class="logo" (click)="setTab('play')">
       <img class="brand-logo" src="logo.png" alt="Rob Chess" />
       <h1 class="app-title">{{ i18n.t('appName') }}</h1>
     </div>
 
     <!-- Active Level Quick Pill -->
-    <button class="active-level-pill" (click)="setTab('levels')" [title]="i18n.t('explore')">
+    <button class="active-level-pill" (click)="setTab('levels'); isMobileHeaderOpen.set(false)" [title]="i18n.t('explore')">
       <span>{{ getLevelEmoji(currentLevel()) }}</span>
       <span class="active-level-text">{{ i18n.t(currentLevel()) }}</span>
       @if (currentThemeFilter()) {
@@ -20,6 +36,9 @@
     <div class="header-actions">
       <app-crown-tracker></app-crown-tracker>
       <app-coin-display></app-coin-display>
+      <button class="header-btn" [class.active]="storageService.musicEnabled()" (click)="toggleMusic()" [title]="i18n.t('music8bit')">
+        {{ storageService.musicEnabled() ? '🎵' : '🔇' }}
+      </button>
       <button class="header-btn" (click)="toggleHelp(helpModal)" [title]="i18n.t('help')">
         ❓
       </button>
@@ -158,6 +177,13 @@
         <button class="option-card" (click)="toggleSound()">
           <span class="option-label">{{ storageService.soundEnabled() ? i18n.t('soundOn') : i18n.t('soundOff') }}</span>
           <div class="toggle-track" [class.on]="storageService.soundEnabled()">
+            <div class="toggle-thumb"></div>
+          </div>
+        </button>
+
+        <button class="option-card" (click)="toggleMusic()">
+          <span class="option-label">🎵 {{ i18n.t('music8bit') }}</span>
+          <div class="toggle-track" [class.on]="storageService.musicEnabled()">
             <div class="toggle-thumb"></div>
           </div>
         </button>

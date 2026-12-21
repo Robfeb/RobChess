@@ -162,41 +162,56 @@
   color: var(--accent);
 }
 
-/* Interactive Lesson Runner */
+/* Interactive Lesson Runner (Mobile-first: Top bar -> Coach Instructions -> Board -> Theory) */
 .lesson-runner {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  grid-template-areas:
+    "top"
+    "coach"
+    "board"
+    "theory";
+  gap: 8px;
   width: 100%;
-}
-
-.lesson-board-col,
-.lesson-panel-col {
-  width: 100%;
-  max-width: min(100%, 540px);
+  max-width: 540px;
   margin: 0 auto;
 }
 
-.lesson-panel-col {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .runner-top {
+  grid-area: top;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+}
+
+.runner-lesson-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coach-area {
+  grid-area: coach;
+}
+
+.lesson-board-col {
+  grid-area: board;
+  width: 100%;
 }
 
 .back-list-btn {
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 7px 14px;
+  padding: 6px 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .back-list-btn:hover {
@@ -206,26 +221,37 @@
 .step-badge {
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 5px 12px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.theory-card {
+  grid-area: theory;
 }
 
 .theory-card,
 .coach-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 16px;
+  border-radius: 14px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.coach-exp-text {
+  font-size: 13px;
+  margin: 0;
+  color: var(--text);
 }
 
 .theory-title {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -233,7 +259,7 @@
   font-size: 13px;
   color: var(--text-muted);
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .coach-card.success {
@@ -246,7 +272,7 @@
 }
 
 .coach-card-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: #4ade80;
 }
@@ -255,16 +281,16 @@
   font-size: 12px;
   color: #4ade80;
   background: rgba(34, 197, 94, 0.12);
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 6px 9px;
+  border-radius: 9px;
   font-weight: 600;
 }
 
 .coach-prompt {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .wrong-msg {
@@ -274,7 +300,7 @@
 }
 
 .reward-earned {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   color: #facc15;
 }
@@ -286,12 +312,12 @@
 
 .runner-btn {
   flex: 1;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   transition: all 0.15s ease;
 }
@@ -305,41 +331,37 @@
 
 @media (min-width: 768px) and (min-height: 541px) {
   .lesson-runner {
+    max-width: none;
     grid-template-columns: auto minmax(300px, 380px);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "board top"
+      "board coach"
+      "board theory";
     justify-content: center;
     align-items: start;
-    gap: 24px;
+    gap: 12px 24px;
   }
 
   .lesson-board-col {
     width: min(calc(100dvh - 180px), 62vw, 660px);
-    max-width: none;
-    margin: 0;
-  }
-
-  .lesson-panel-col {
-    max-width: none;
-    margin: 0;
   }
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
   .lesson-runner {
+    max-width: none;
     grid-template-columns: auto minmax(220px, 1fr);
-    gap: 12px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "board top"
+      "board coach"
+      "board theory";
+    gap: 6px 12px;
     align-items: start;
   }
 
   .lesson-board-col {
     width: min(calc(100dvh - 118px), 48vw);
-    max-width: none;
-    margin: 0;
-  }
-
-  .lesson-panel-col {
-    max-width: none;
-    margin: 0;
-    max-height: calc(100dvh - 115px);
-    overflow-y: auto;
   }
 }
