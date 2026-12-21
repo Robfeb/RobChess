@@ -28,7 +28,7 @@ export type MatchMode = 'ai' | 'p2p';
         ></app-board>
 
         <!-- Evaluation Bar when Coach Mode is active -->
-        @if (mode() === 'ai' && coachMode()) {
+        @if (coachMode() && (mode() === 'ai' || peer.status() === 'connected')) {
           <div class="eval-bar-wrap" [title]="evalScoreText()">
             <div class="eval-bar-track">
               <div class="eval-bar-white" [style.width.%]="evalWhitePercent()"></div>
@@ -114,40 +114,6 @@ export type MatchMode = 'ai' | 'p2p';
                 ↩️ {{ i18n.t('undo') }}
               </button>
             </div>
-
-            <!-- Coach Mode Toggle -->
-            <button class="coach-toggle-btn" [class.active]="coachMode()" (click)="toggleCoachMode()">
-              <span>🎓 {{ i18n.t('coachMode') }}</span>
-              <span class="coach-pill">{{ coachMode() ? 'ON' : 'OFF' }}</span>
-            </button>
-
-            <!-- Live Coach Panel -->
-            @if (coachMode()) {
-              <div class="coach-box">
-                @if (lastMoveFeedback(); as fb) {
-                  <div class="coach-feedback" [class]="fb.kind">
-                    {{ fb.text }}
-                  </div>
-                }
-
-                <div class="panel-label">
-                  {{ stockfish.isAnalyzing() ? '🔍 ' + i18n.t('coachAnalyzing') : '💡 ' + i18n.t('coachTopMoves') }}
-                </div>
-
-                @if (coachSuggestions().length > 0 && isMyTurn() && !gameOverText()) {
-                  <div class="coach-list">
-                    @for (s of coachSuggestions(); track s.rank) {
-                      <button class="coach-move-btn" (click)="playCoachSuggestion(s)">
-                        <span class="coach-rank" [attr.data-rank]="s.rank">#{{ s.rank }}</span>
-                        <strong class="coach-san">{{ s.san }}</strong>
-                        <span class="coach-reason">{{ getReasonLabel(s.reasonTag) }}</span>
-                        <span class="coach-eval">{{ s.scoreText }}</span>
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
-            }
           </div>
         }
 
@@ -211,6 +177,43 @@ export type MatchMode = 'ai' | 'p2p';
           </div>
         }
 
+        <!-- Shared Coach Mode Panel (AI & Online P2P) -->
+        @if (mode() === 'ai' || peer.status() === 'connected') {
+          <div class="panel-card">
+            <button class="coach-toggle-btn" [class.active]="coachMode()" (click)="toggleCoachMode()">
+              <span>🎓 {{ i18n.t('coachMode') }}</span>
+              <span class="coach-pill">{{ coachMode() ? 'ON' : 'OFF' }}</span>
+            </button>
+
+            @if (coachMode()) {
+              <div class="coach-box">
+                @if (lastMoveFeedback(); as fb) {
+                  <div class="coach-feedback" [class]="fb.kind">
+                    {{ fb.text }}
+                  </div>
+                }
+
+                <div class="panel-label">
+                  {{ stockfish.isAnalyzing() ? '🔍 ' + i18n.t('coachAnalyzing') : '💡 ' + i18n.t('coachTopMoves') }}
+                </div>
+
+                @if (coachSuggestions().length > 0 && isMyTurn() && !gameOverText()) {
+                  <div class="coach-list">
+                    @for (s of coachSuggestions(); track s.rank) {
+                      <button class="coach-move-btn" (click)="playCoachSuggestion(s)">
+                        <span class="coach-rank" [attr.data-rank]="s.rank">#{{ s.rank }}</span>
+                        <strong class="coach-san">{{ s.san }}</strong>
+                        <span class="coach-reason">{{ getReasonLabel(s.reasonTag) }}</span>
+                        <span class="coach-eval">{{ s.scoreText }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
         <!-- Compact Move History -->
         @if (moveHistory().length > 0) {
           <div class="panel-card history-card">
@@ -264,7 +267,8 @@ export class MatchComponent {
   readonly inviteCopied = signal(false);
 
   readonly coachArrows = computed<CoachArrow[]>(() => {
-    if (this.mode() !== 'ai' || !this.coachMode() || !this.isMyTurn() || this.gameOverText()) {
+    const canShow = this.mode() === 'ai' || this.peer.status() === 'connected';
+    if (!canShow || !this.coachMode() || !this.isMyTurn() || this.gameOverText()) {
       return [];
     }
     const colors = ['#22c55e', '#38bdf8', '#a855f7'];
@@ -323,6 +327,9 @@ export class MatchComponent {
         if (msg.type === 'start') {
           this.playerColor.set(msg.hostColor === 'white' ? 'black' : 'white');
           this.resetBoard(msg.fen);
+          if (this.coachMode() && this.isMyTurn()) {
+            void this.refreshCoachAnalysis();
+          }
         } else if (msg.type === 'move') {
           this.applyMove(msg.from, msg.to, msg.promotion, false);
         } else if (msg.type === 'resign') {
@@ -330,6 +337,9 @@ export class MatchComponent {
           this.sound.playWin();
         } else if (msg.type === 'rematch') {
           this.resetBoard();
+          if (this.coachMode() && this.isMyTurn()) {
+            void this.refreshCoachAnalysis();
+          }
         }
       });
 
@@ -375,13 +385,14 @@ export class MatchComponent {
     if (!next) {
       this.coachSuggestions.set([]);
       this.lastMoveFeedback.set(null);
-    } else if (this.mode() === 'ai' && this.isMyTurn() && !this.gameOverText()) {
+    } else if ((this.mode() === 'ai' || this.peer.status() === 'connected') && this.isMyTurn() && !this.gameOverText()) {
       void this.refreshCoachAnalysis();
     }
   }
 
   playCoachSuggestion(s: CoachSuggestion): void {
-    if (this.mode() !== 'ai' || !this.isMyTurn() || this.stockfish.isThinking() || this.gameOverText()) return;
+    if (this.mode() === 'p2p' && this.peer.status() !== 'connected') return;
+    if (!this.isMyTurn() || (this.mode() === 'ai' && this.stockfish.isThinking()) || this.gameOverText()) return;
     const promo = s.uci.length === 5 ? s.uci[4] : undefined;
     this.applyMove(s.from, s.to, promo, true);
   }
@@ -399,7 +410,8 @@ export class MatchComponent {
   }
 
   private async refreshCoachAnalysis(): Promise<void> {
-    if (this.mode() !== 'ai' || !this.coachMode() || !this.isMyTurn() || this.gameOverText()) return;
+    const allowed = this.mode() === 'ai' || this.peer.status() === 'connected';
+    if (!allowed || !this.coachMode() || !this.isMyTurn() || this.gameOverText()) return;
     const fen = this.chess.fen();
     const lines = await this.stockfish.analyzePosition(fen, 3, 11, 420);
     if (this.chess.fen() !== fen || !this.coachMode()) return;
@@ -517,7 +529,7 @@ export class MatchComponent {
       const move = this.chess.move({ from, to, promotion });
       if (!move) return;
 
-      if (isLocalPlayer && this.mode() === 'ai' && this.coachMode() && prevSuggestions.length > 0) {
+      if (isLocalPlayer && this.coachMode() && prevSuggestions.length > 0) {
         const playedUci = `${from}${to}${promotion ?? ''}`;
         const match = prevSuggestions.find(s => s.uci === playedUci);
         if (match?.rank === 1) {
@@ -547,7 +559,7 @@ export class MatchComponent {
 
       if (isLocalPlayer && this.mode() === 'ai') {
         void this.triggerAiMove();
-      } else if (!isLocalPlayer && this.mode() === 'ai' && this.coachMode()) {
+      } else if (!isLocalPlayer && this.coachMode()) {
         void this.refreshCoachAnalysis();
       }
     } catch {
